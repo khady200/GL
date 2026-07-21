@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS Trading</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body {
+        width:100%; height:100%;
+        background:#080b10;
+        color:#c9d4e3;
+        font-family:'Segoe UI', Arial, sans-serif;
+        overflow:hidden;
+    }
+    .mono { font-family:'Consolas','Roboto Mono',monospace; }
+
+    #app {
+        display:flex;
+        flex-direction:column;
+        height:100vh;
+    }
+
+    /* ══════════════ HEADER ══════════════ */
+    header {
+        height:56px;
+        flex-shrink:0;
+        display:flex;
+        align-items:center;
+        padding:0 20px;
+        background:#0b0f16;
+        border-bottom:1px solid #1c2430;
+        gap:24px;
+    }
+    .logo {
+        font-weight:800;
+        font-size:1.05rem;
+        letter-spacing:1px;
+        color:#eaf1ff;
+        display:flex;
+        align-items:center;
+        gap:8px;
+    }
+    .logo .dot {
+        width:8px; height:8px;
+        border-radius:50%;
+        background:#26d97a;
+        box-shadow:0 0 8px #26d97a;
+        animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+    nav { display:flex; gap:22px; }
+    nav a {
+        color:#7c8aa0;
+        text-decoration:none;
+        font-size:0.85rem;
+        font-weight:600;
+        padding:6px 2px;
+        border-bottom:2px solid transparent;
+        transition:all 0.2s;
+    }
+    nav a.active { color:#eaf1ff; border-color:#3d8bfd; }
+    nav a:hover { color:#eaf1ff; }
+
+    .header-spacer { flex:1; }
+
+    .search-box {
+        background:#11161f;
+        border:1px solid #1c2430;
+        border-radius:8px;
+        padding:7px 12px;
+        font-size:0.8rem;
+        color:#7c8aa0;
+        width:200px;
+    }
+
+    .clock {
+        font-size:0.78rem;
+        color:#7c8aa0;
+    }
+    .account-badge {
+        width:34px; height:34px;
+        border-radius:50%;
+        background:linear-gradient(135deg,#3d8bfd,#7b5cff);
+        display:flex; align-items:center; justify-content:center;
+        font-weight:700; font-size:0.85rem; color:#fff;
+    }
+
+    /* ══════════════ TICKER TAPE ══════════════ */
+    .ticker-wrap {
+        height:34px;
+        flex-shrink:0;
+        background:#0b0f16;
+        border-bottom:1px solid #1c2430;
+        overflow:hidden;
+        display:flex;
+        align-items:center;
+    }
+    .ticker-track {
+        display:flex;
+        gap:36px;
+        white-space:nowrap;
+        animation: scrollTicker 28s linear infinite;
+        padding-left:100%;
+    }
+    @keyframes scrollTicker {
+        from { transform:translateX(0); }
+        to   { transform:translateX(-100%); }
+    }
+    .ticker-item { display:flex; gap:8px; align-items:center; font-size:0.78rem; }
+    .ticker-item .sym { color:#eaf1ff; font-weight:700; }
+    .ticker-item .chg-up { color:#26d97a; }
+    .ticker-item .chg-down { color:#f5455c; }
+
+    /* ══════════════ MAIN LAYOUT ══════════════ */
+    main {
+        flex:1;
+        display:grid;
+        grid-template-columns: 1fr 300px;
+        gap:1px;
+        background:#1c2430;
+        overflow:hidden;
+    }
+
+    .col-left {
+        display:flex;
+        flex-direction:column;
+        gap:1px;
+        background:#1c2430;
+        overflow:hidden;
+    }
+    .col-right {
+        display:flex;
+        flex-direction:column;
+        gap:1px;
+        background:#1c2430;
+        overflow:hidden;
+    }
+
+    .panel {
+        background:#0b0f16;
+        display:flex;
+        flex-direction:column;
+        overflow:hidden;
+    }
+    .panel-title {
+        font-size:0.72rem;
+        font-weight:700;
+        letter-spacing:1px;
+        text-transform:uppercase;
+        color:#7c8aa0;
+        padding:12px 16px 8px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+    }
+
+    /* ── Chart panel ── */
+    .chart-panel { flex:1.5; min-height:0; }
+    .chart-header {
+        padding:14px 20px 10px;
+        display:flex;
+        align-items:flex-end;
+        gap:20px;
+        border-bottom:1px solid #151b25;
+    }
+    .chart-header .symname { font-size:1.3rem; font-weight:800; color:#eaf1ff; }
+    .chart-header .fullname { font-size:0.75rem; color:#7c8aa0; margin-top:2px; }
+    .chart-header .price-big { font-size:1.6rem; font-weight:800; }
+    .chart-header .change-badge {
+        font-size:0.85rem; font-weight:700;
+        padding:3px 8px; border-radius:6px;
+    }
+    .up { color:#26d97a; }
+    .down { color:#f5455c; }
+    .bg-up { background:rgba(38,217,122,0.14); }
+    .bg-down { background:rgba(245,69,92,0.14); }
+
+    .stat-mini { display:flex; flex-direction:column; gap:1px; }
+    .stat-mini .lbl { font-size:0.62rem; color:#5c6b82; text-transform:uppercase; letter-spacing:0.5px; }
+    .stat-mini .val { font-size:0.8rem; color:#c9d4e3; }
+
+    .timeframes { display:flex; gap:4px; margin-left:auto; }
+    .tf-btn {
+        background:transparent;
+        border:1px solid #1c2430;
+        color:#7c8aa0;
+        font-size:0.7rem;
+        padding:5px 10px;
+        border-radius:6px;
+        cursor:pointer;
+        transition:all 0.2s;
+    }
+    .tf-btn.active, .tf-btn:hover { background:#1a2230; color:#eaf1ff; border-color:#3d8bfd; }
+
+    #chartCanvas { flex:1; width:100%; }
+
+    /* ── Watchlist ── */
+    .watchlist-panel { flex:1.2; min-height:0; overflow-y:auto; }
+    table { width:100%; border-collapse:collapse; }
+    thead th {
+        position:sticky; top:0;
+        background:#0b0f16;
+        text-align:left;
+        font-size:0.62rem;
+        color:#5c6b82;
+        text-transform:uppercase;
+        letter-spacing:0.5px;
+        padding:6px 16px;
+        border-bottom:1px solid #151b25;
+        font-weight:600;
+    }
+    tbody tr {
+        cursor:pointer;
+        transition:background 0.15s;
+    }
+    tbody tr:hover { background:#101620; }
+    tbody tr.selected { background:#131c2b; }
+    tbody td {
+        padding:9px 16px;
+        font-size:0.78rem;
+        border-bottom:1px solid #12161f;
+    }
+    td.symcell .s { color:#eaf1ff; font-weight:700; display:block; }
+    td.symcell .n { color:#5c6b82; font-size:0.68rem; }
+    td.pricecell { text-align:right; font-weight:700; transition: color 0.4s; }
+    td.chgcell { text-align:right; }
+    .spark-canvas { display:block; }
+
+    .flash-up { animation: flashUp 0.6s ease; }
+    .flash-down { animation: flashDown 0.6s ease; }
+    @keyframes flashUp { 0%{ background:rgba(38,217,122,0.35);} 100%{ background:transparent;} }
+    @keyframes flashDown { 0%{ background:rgba(245,69,92,0.35);} 100%{ background:transparent;} }
+
+    /* ── Order book ── */
+    .orderbook-panel { flex:1; min-height:0; overflow-y:auto; }
+    .ob-row {
+        position:relative;
+        display:flex;
+        justify-content:space-between;
+        padding:2.5px 16px;
+        font-size:0.72rem;
+    }
+    .ob-bar { position:absolute; top:0; bottom:0; right:0; opacity:0.15; }
+    .ob-ask .ob-bar { background:#f5455c; }
+    .ob-bid .ob-bar { background:#26d97a; }
+    .ob-price-ask { color:#f5455c; }
+    .ob-price-bid { color:#26d97a; }
+    .ob-mid {
+        text-align:center;
+        padding:8px;
+        font-weight:800;
+        font-size:0.95rem;
+        border-top:1px solid #151b25;
+        border-bottom:1px solid #151b25;
+        margin:2px 0;
+    }
+
+    /* ── Trades panel ── */
+    .trades-panel { flex:1; min-height:0; overflow:hidden; }
+    #tradesList { overflow-y:auto; flex:1; }
+    .trade-row {
+        display:flex; justify-content:space-between;
+        padding:4px 16px;
+        font-size:0.72rem;
+        animation: fadeInRow 0.4s ease;
+    }
+    @keyframes fadeInRow { from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:translateY(0);} }
+    .trade-row .t-time { color:#5c6b82; }
+
+    /* ── Buy/Sell panel ── */
+    .trade-form-panel { flex:1.1; min-height:0; }
+    .bs-tabs { display:flex; padding:10px 16px 0; gap:8px; }
+    .bs-tab {
+        flex:1; text-align:center; padding:9px;
+        border-radius:8px; font-weight:700; font-size:0.8rem;
+        cursor:pointer; transition:all 0.2s;
+        border:1px solid #1c2430;
+    }
+    .bs-tab.buy.active { background:rgba(38,217,122,0.15); border-color:#26d97a; color:#26d97a; }
+    .bs-tab.sell.active { background:rgba(245,69,92,0.15); border-color:#f5455c; color:#f5455c; }
+    .bs-tab:not(.active) { color:#7c8aa0; }
+
+    .bs-form { padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+    .bs-field label { font-size:0.68rem; color:#5c6b82; text-transform:uppercase; letter-spacing:0.5px; }
+    .bs-field input {
+        width:100%; margin-top:4px;
+        background:#11161f; border:1px solid #1c2430; border-radius:8px;
+        padding:9px 10px; color:#eaf1ff; font-size:0.85rem;
+    }
+    .bs-field input:focus { outline:none; border-color:#3d8bfd; }
+    .bs-submit {
+        margin-top:6px; padding:11px; border:none; border-radius:8px;
+        font-weight:800; font-size:0.85rem; cursor:pointer;
+        transition:all 0.2s;
+    }
+    .bs-submit.buy { background:#26d97a; color:#04140b; }
+    .bs-submit.sell { background:#f5455c; color:#1a0407; }
+    .bs-submit:hover { filter:brightness(1.1); transform:translateY(-1px); }
+
+    /* Toast */
+    #toast {
+        position:fixed;
+        bottom:24px; left:50%;
+        transform:translateX(-50%) translateY(20px);
+        background:#11161f;
+        border:1px solid #26d97a;
+        color:#eaf1ff;
+        padding:12px 20px;
+        border-radius:10px;
+        font-size:0.85rem;
+        opacity:0;
+        transition:all 0.35s ease;
+        z-index:100;
+        box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    }
+    #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+    ::-webkit-scrollbar { width:6px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:#1c2430; border-radius:3px; }
+
+    #debugMsg {
+        position:fixed; bottom:10px; left:10px;
+        color:#ff6b6b; font-size:0.7rem; z-index:200;
+        font-family:monospace; background:rgba(0,0,0,0.7);
+        padding:6px 10px; border-radius:6px; display:none;
+    }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+    <header>
+        <div class="logo"><span class="dot"></span>NEXUS TRADING</div>
+        <nav>
+            <a href="#" class="active">Marchés</a>
+            <a href="#">Portefeuille</a>
+            <a href="#">Ordres</a>
+            <a href="#">Historique</a>
+        </nav>
+        <div class="header-spacer"></div>
+        <input class="search-box" placeholder="Rechercher un actif...">
+        <div class="clock mono" id="clock">--:--:--</div>
+        <div class="account-badge">KP</div>
+    </header>
+
+    <div class="ticker-wrap">
+        <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+
+    <main>
+        <div class="col-left">
+            <div class="panel chart-panel">
+                <div class="chart-header" id="chartHeader"></div>
+                <canvas id="chartCanvas"></canvas>
+            </div>
+
+            <div style="display:flex; gap:1px; background:#1c2430; flex:1; min-height:0;">
+                <div class="panel orderbook-panel" style="flex:1;">
+                    <div class="panel-title">Carnet d'ordres</div>
+                    <div id="orderbook"></div>
+                </div>
+                <div class="panel trades-panel" style="flex:1; display:flex; flex-direction:column;">
+                    <div class="panel-title">Transactions récentes</div>
+                    <div id="tradesList"></div>
+                </div>
+                <div class="panel trade-form-panel" style="flex:1;">
+                    <div class="bs-tabs">
+                        <div class="bs-tab buy active" id="tabBuy">Acheter</div>
+                        <div class="bs-tab sell" id="tabSell">Vendre</div>
+                    </div>
+                    <div class="bs-form">
+                        <div class="bs-field">
+                            <label>Prix (USD)</label>
+                            <input type="text" id="orderPrice" class="mono">
+                        </div>
+                        <div class="bs-field">
+                            <label>Quantité</label>
+                            <input type="text" id="orderQty" class="mono" placeholder="0.00">
+                        </div>
+                        <div class="bs-field">
+                            <label>Total estimé</label>
+                            <input type="text" id="orderTotal" class="mono" readonly>
+                        </div>
+                        <button class="bs-submit buy" id="submitOrder">Passer l'ordre d'achat</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-right">
+            <div class="panel watchlist-panel">
+                <div class="panel-title">Watchlist <span style="color:#26d97a;">● live</span></div>
+                <table>
+                    <thead>
+                        <tr><th>Actif</th><th style="text-align:right;">Prix</th><th style="text-align:right;">24h</th><th></th></tr>
+                    </thead>
+                    <tbody id="watchlistBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div id="toast"></div>
+<div id="debugMsg"></div>
+
+<script>
+try {
+
+// ════════════════════════════════════════════════════
+// DONNÉES
+// ════════════════════════════════════════════════════
+const SYMBOLS = [
+    { sym:'BTC/USD', name:'Bitcoin', price:67240, dec:0, vol:'2.4B' },
+    { sym:'ETH/USD', name:'Ethereum', price:3480, dec:1, vol:'1.1B' },
+    { sym:'AAPL',    name:'Apple Inc.', price:228.42, dec:2, vol:'842M' },
+    { sym:'TSLA',    name:'Tesla Inc.', price:256.71, dec:2, vol:'1.3B' },
+    { sym:'NVDA',    name:'NVIDIA Corp.', price:138.24, dec:2, vol:'2.1B' },
+    { sym:'SOL/USD', name:'Solana', price:178.55, dec:2, vol:'640M' },
+    { sym:'EUR/USD', name:'Euro / Dollar', price:1.0862, dec:4, vol:'—' },
+    { sym:'XAU/USD', name:'Gold', price:2648.3, dec:1, vol:'—' },
+    { sym:'SPX',     name:'S&P 500', price:5734.1, dec:1, vol:'—' }
+];
+
+SYMBOLS.forEach(function(s) {
+    s.history = [];
+    for (let i=0;i<40;i++) {
+        s.price = s.price * (1 + (Math.random()-0.5)*0.004);
+        s.history.push(s.price);
+    }
+    s.change24 = (Math.random()*6 - 2.2);
+    s.open = s.price / (1 + s.change24/100);
+});
+
+let selectedIndex = 0;
+
+function fmt(v, dec) {
+    return v.toLocaleString('en-US', { minimumFractionDigits:dec, maximumFractionDigits:dec });
+}
+
+// ════════════════════════════════════════════════════
+// HORLOGE
+// ════════════════════════════════════════════════════
+function updateClock() {
+    const d = new Date();
+    document.getElementById('clock').textContent = d.toLocaleTimeString('fr-FR');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ════════════════════════════════════════════════════
+// TICKER TAPE
+// ════════════════════════════════════════════════════
+function renderTicker() {
+    const track = document.getElementById('tickerTrack');
+    let html = '';
+    const list = SYMBOLS.concat(SYMBOLS);
+    list.forEach(function(s) {
+        const up = s.change24 >= 0;
+        html += '<div class="ticker-item"><span class="sym">' + s.sym + '</span>' +
+            '<span class="mono">' + fmt(s.price, s.dec) + '</span>' +
+            '<span class="mono ' + (up?'chg-up':'chg-down') + '">' + (up?'▲':'▼') + ' ' + Math.abs(s.change24).toFixed(2) + '%</span></div>';
+    });
+    track.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════
+// SPARKLINES
+// ════════════════════════════════════════════════════
+function drawSparkline(canvas, history, up) {
+    const c = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    c.clearRect(0,0,w,h);
+    const min = Math.min.apply(null, history), max = Math.max.apply(null, history);
+    const range = (max-min) || 1;
+    c.beginPath();
+    history.forEach(function(v,i) {
+        const x = (i/(history.length-1)) * w;
+        const y = h - ((v-min)/range) * (h-4) - 2;
+        if (i===0) c.moveTo(x,y); else c.lineTo(x,y);
+    });
+    c.strokeStyle = up ? '#26d97a' : '#f5455c';
+    c.lineWidth = 1.4;
+    c.stroke();
+}
+
+// ════════════════════════════════════════════════════
+// WATCHLIST
+// ════════════════════════════════════════════════════
+function renderWatchlist() {
+    const body = document.getElementById('watchlistBody');
+    body.innerHTML = '';
+    SYMBOLS.forEach(function(s, idx) {
+        const up = s.change24 >= 0;
+        const tr = document.createElement('tr');
+        tr.className = idx === selectedIndex ? 'selected' : '';
+        tr.innerHTML =
+            '<td class="symcell"><span class="s">' + s.sym + '</span><span class="n">' + s.name + '</span></td>' +
+            '<td class="pricecell mono" id="price-' + idx + '">' + fmt(s.price, s.dec) + '</td>' +
+            '<td class="chgcell mono ' + (up?'up':'down') + '" id="chg-' + idx + '">' + (up?'+':'') + s.change24.toFixed(2) + '%</td>' +
+            '<td><canvas class="spark-canvas" width="60" height="26" id="spark-' + idx + '"></canvas></td>';
+        tr.addEventListener('click', function() {
+            selectedIndex = idx;
+            renderWatchlist();
+            renderChartHeader();
+            rebuildCandles();
+        });
+        body.appendChild(tr);
+        drawSparkline(tr.querySelector('#spark-' + idx), s.history, up);
+    });
+}
+
+// ════════════════════════════════════════════════════
+// CHART HEADER
+// ════════════════════════════════════════════════════
+function renderChartHeader() {
+    const s = SYMBOLS[selectedIndex];
+    const up = s.change24 >= 0;
+    const header = document.getElementById('chartHeader');
+    header.innerHTML =
+        '<div>' +
+            '<div class="symname">' + s.sym + '</div>' +
+            '<div class="fullname">' + s.name + '</div>' +
+        '</div>' +
+        '<div class="price-big mono ' + (up?'up':'down') + '">' + fmt(s.price, s.dec) + '</div>' +
+        '<div class="change-badge mono ' + (up?'up bg-up':'down bg-down') + '">' + (up?'▲ +':'▼ ') + s.change24.toFixed(2) + '%</div>' +
+        '<div class="stat-mini"><span class="lbl">24h haut</span><span class="val mono">' + fmt(s.price*1.018, s.dec) + '</span></div>' +
+        '<div class="stat-mini"><span class="lbl">24h bas</span><span class="val mono">' + fmt(s.price*0.981, s.dec) + '</span></div>' +
+        '<div class="stat-mini"><span class="lbl">Volume</span><span class="val mono">' + s.vol + '</span></div>' +
+        '<div class="timeframes" id="tfButtons"></div>';
+
+    const tfs = ['1H','1D','1W','1M','1A'];
+    const tfWrap = document.getElementById('tfButtons');
+    tfs.forEach(function(tf, i) {
+        const btn = document.createElement('button');
+        btn.className = 'tf-btn' + (i===1 ? ' active' : '');
+        btn.textContent = tf;
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.tf-btn').forEach(function(b){ b.classList.remove('active'); });
+            btn.classList.add('active');
+            rebuildCandles();
+        });
+        tfWrap.appendChild(btn);
+    });
+}
+
+// ════════════════════════════════════════════════════
+// CHANDELIERS
+// ════════════════════════════════════════════════════
+let candles = [];
+
+function rebuildCandles() {
+    const s = SYMBOLS[selectedIndex];
+    candles = [];
+    let prev = s.price * 0.96;
+    const n = 46;
+    for (let i=0;i<n;i++) {
+        const open = prev;
+        const vol = s.price * 0.006;
+        const close = open + (Math.random()-0.48) * vol;
+        const high = Math.max(open,close) + Math.random()*vol*0.6;
+        const low = Math.min(open,close) - Math.random()*vol*0.6;
+        candles.push({ open, close, high, low });
+        prev = close;
+    }
+    candles[candles.length-1].close = s.price;
+}
+rebuildCandles();
+
+function drawChart() {
+    const canvas = document.getElementById('chartCanvas');
+    const parent = canvas.parentElement;
+    canvas.width = parent.clientWidth;
+    canvas.height = parent.clientHeight - canvas.offsetTop + parent.getBoundingClientRect().top;
+    canvas.width = parent.clientWidth;
+    canvas.height = Math.max(200, parent.clientHeight - 90);
+
+    const c = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    c.clearRect(0,0,w,h);
+
+    const allVals = candles.reduce(function(acc,cd){ return acc.concat([cd.high,cd.low]); }, []);
+    const minV = Math.min.apply(null, allVals);
+    const maxV = Math.max.apply(null, allVals);
+    const range = (maxV-minV) || 1;
+    const padL = 8, padR = 60, padT = 16, padB = 16;
+    const chartW = w - padL - padR, chartH = h - padT - padB;
+
+    function mapY(v) { return padT + (1 - (v-minV)/range) * chartH; }
+
+    // grille horizontale + labels prix
+    c.strokeStyle = '#12161f';
+    c.fillStyle = '#4b5875';
+    c.font = '10px Consolas, monospace';
+    for (let i=0;i<=4;i++) {
+        const v = minV + (range/4)*i;
+        const y = mapY(v);
+        c.beginPath();
+        c.moveTo(padL,y); c.lineTo(w-padR,y);
+        c.stroke();
+        c.fillText(fmt(v, SYMBOLS[selectedIndex].dec), w-padR+8, y+3);
+    }
+
+    const slotW = chartW / candles.length;
+    candles.forEach(function(cd, i) {
+        const x = padL + slotW*i + slotW*0.5;
+        const up = cd.close >= cd.open;
+        const color = up ? '#26d97a' : '#f5455c';
+        c.strokeStyle = color;
+        c.fillStyle = color;
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(x, mapY(cd.high));
+        c.lineTo(x, mapY(cd.low));
+        c.stroke();
+        const bodyTop = mapY(Math.max(cd.open,cd.close));
+        const bodyBot = mapY(Math.min(cd.open,cd.close));
+        c.fillRect(x - slotW*0.32, bodyTop, slotW*0.64, Math.max(1,bodyBot-bodyTop));
+    });
+
+    // ligne prix actuel
+    const lastClose = candles[candles.length-1].close;
+    const ly = mapY(lastClose);
+    c.setLineDash([4,3]);
+    c.strokeStyle = 'rgba(255,255,255,0.25)';
+    c.beginPath();
+    c.moveTo(padL, ly); c.lineTo(w-padR, ly);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#eaf1ff';
+    c.fillRect(w-padR, ly-8, padR-4, 16);
+    c.fillStyle = '#0b0f16';
+    c.font = 'bold 10px Consolas, monospace';
+    c.fillText(fmt(lastClose, SYMBOLS[selectedIndex].dec), w-padR+4, ly+3);
+}
+
+// ════════════════════════════════════════════════════
+// CARNET D'ORDRES
+// ════════════════════════════════════════════════════
+function renderOrderbook() {
+    const s = SYMBOLS[selectedIndex];
+    const wrap = document.getElementById('orderbook');
+    let html = '';
+    const asks = [];
+    let p = s.price;
+    for (let i=0;i<7;i++) { p += s.price*0.0009*(1+Math.random()); asks.push(p); }
+    asks.reverse();
+    const bids = [];
+    p = s.price;
+    for (let i=0;i<7;i++) { p -= s.price*0.0009*(1+Math.random()); bids.push(p); }
+
+    asks.forEach(function(price) {
+        const size = (Math.random()*3+0.1).toFixed(3);
+        const w = 20 + Math.random()*70;
+        html += '<div class="ob-row ob-ask"><div class="ob-bar" style="width:' + w + '%"></div>' +
+            '<span class="ob-price-ask mono">' + fmt(price, s.dec) + '</span><span class="mono">' + size + '</span></div>';
+    });
+    html += '<div class="ob-mid mono ' + (s.change24>=0?'up':'down') + '">' + fmt(s.price, s.dec) + '</div>';
+    bids.forEach(function(price) {
+        const size = (Math.random()*3+0.1).toFixed(3);
+        const w = 20 + Math.random()*70;
+        html += '<div class="ob-row ob-bid"><div class="ob-bar" style="width:' + w + '%"></div>' +
+            '<span class="ob-price-bid mono">' + fmt(price, s.dec) + '</span><span class="mono">' + size + '</span></div>';
+    });
+    wrap.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════
+// TRANSACTIONS RÉCENTES
+// ════════════════════════════════════════════════════
+function addTrade() {
+    const s = SYMBOLS[selectedIndex];
+    const list = document.getElementById('tradesList');
+    const up = Math.random() > 0.48;
+    const price = s.price * (1 + (Math.random()-0.5)*0.0006);
+    const size = (Math.random()*1.2+0.01).toFixed(4);
+    const row = document.createElement('div');
+    row.className = 'trade-row';
+    const t = new Date();
+    row.innerHTML = '<span class="t-time mono">' + t.toLocaleTimeString('fr-FR') + '</span>' +
+        '<span class="mono ' + (up?'up':'down') + '">' + fmt(price, s.dec) + '</span>' +
+        '<span class="mono">' + size + '</span>';
+    list.insertBefore(row, list.firstChild);
+    while (list.children.length > 16) list.removeChild(list.lastChild);
+}
+
+// ════════════════════════════════════════════════════
+// FORMULAIRE ACHAT/VENTE
+// ════════════════════════════════════════════════════
+let orderSide = 'buy';
+function refreshOrderForm() {
+    const s = SYMBOLS[selectedIndex];
+    document.getElementById('orderPrice').value = fmt(s.price, s.dec);
+    updateTotal();
+}
+function updateTotal() {
+    const price = parseFloat(document.getElementById('orderPrice').value.replace(/,/g,'')) || 0;
+    const qty = parseFloat(document.getElementById('orderQty').value) || 0;
+    document.getElementById('orderTotal').value = fmt(price*qty, 2);
+}
+document.getElementById('orderQty').addEventListener('input', updateTotal);
+document.getElementById('orderPrice').addEventListener('input', updateTotal);
+
+document.getElementById('tabBuy').addEventListener('click', function() {
+    orderSide = 'buy';
+    document.getElementById('tabBuy').classList.add('active');
+    document.getElementById('tabSell').classList.remove('active');
+    const btn = document.getElementById('submitOrder');
+    btn.className = 'bs-submit buy';
+    btn.textContent = "Passer l'ordre d'achat";
+});
+document.getElementById('tabSell').addEventListener('click', function() {
+    orderSide = 'sell';
+    document.getElementById('tabSell').classList.add('active');
+    document.getElementById('tabBuy').classList.remove('active');
+    const btn = document.getElementById('submitOrder');
+    btn.className = 'bs-submit sell';
+    btn.textContent = "Passer l'ordre de vente";
+});
+document.getElementById('submitOrder').addEventListener('click', function() {
+    const s = SYMBOLS[selectedIndex];
+    const toast = document.getElementById('toast');
+    toast.textContent = (orderSide === 'buy' ? '✅ Ordre d\'achat' : '✅ Ordre de vente') + ' placé sur ' + s.sym;
+    toast.style.borderColor = orderSide === 'buy' ? '#26d97a' : '#f5455c';
+    toast.classList.add('show');
+    setTimeout(function() { toast.classList.remove('show'); }, 2200);
+});
+
+// ════════════════════════════════════════════════════
+// BOUCLE DE MISE À JOUR DES PRIX
+// ════════════════════════════════════════════════════
+function tick() {
+    SYMBOLS.forEach(function(s, idx) {
+        const prevPrice = s.price;
+        s.price = s.price * (1 + (Math.random()-0.5)*0.0035);
+        s.history.push(s.price);
+        if (s.history.length > 40) s.history.shift();
+        s.change24 = ((s.price - s.open) / s.open) * 100;
+
+        const priceCell = document.getElementById('price-' + idx);
+        const chgCell = document.getElementById('chg-' + idx);
+        if (priceCell) {
+            priceCell.textContent = fmt(s.price, s.dec);
+            priceCell.classList.remove('flash-up','flash-down');
+            void priceCell.offsetWidth;
+            priceCell.classList.add(s.price >= prevPrice ? 'flash-up' : 'flash-down');
+            const up = s.change24 >= 0;
+            chgCell.textContent = (up?'+':'') + s.change24.toFixed(2) + '%';
+            chgCell.className = 'chgcell mono ' + (up?'up':'down');
+            drawSparkline(document.getElementById('spark-' + idx), s.history, up);
+        }
+    });
+
+    const s = SYMBOLS[selectedIndex];
+    candles[candles.length-1].close = s.price;
+    candles[candles.length-1].high = Math.max(candles[candles.length-1].high, s.price);
+    candles[candles.length-1].low = Math.min(candles[candles.length-1].low, s.price);
+
+    renderChartHeader();
+    drawChart();
+    renderTicker();
+    if (Math.random() < 0.7) addTrade();
+    if (Math.random() < 0.3) renderOrderbook();
+    if (document.activeElement !== document.getElementById('orderPrice')) {
+        document.getElementById('orderPrice').value = fmt(s.price, s.dec);
+        updateTotal();
+    }
+}
+
+setInterval(function() {
+    const s = SYMBOLS[selectedIndex];
+    if (Math.random() < 0.06) {
+        let prev = candles[candles.length-1].close;
+        candles.shift();
+        candles.push({ open:prev, close:prev, high:prev, low:prev });
+    }
+}, 2000);
+
+// ════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════
+renderWatchlist();
+renderChartHeader();
+renderOrderbook();
+renderTicker();
+refreshOrderForm();
+for (let i=0;i<8;i++) addTrade();
+drawChart();
+window.addEventListener('resize', drawChart);
+setInterval(tick, 1500);
+
+} catch (err) {
+    const dbg = document.getElementById('debugMsg');
+    dbg.style.display = 'block';
+    dbg.textContent = 'Erreur JS : ' + err.message;
+    console.error(err);
+}
+</script>
+
+</body>
+</html>
